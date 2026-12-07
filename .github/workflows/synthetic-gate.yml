@@ -1,0 +1,30 @@
+name: Synthetic branch gate
+on:
+  push:
+    branches: [gate-app-discovery]
+  pull_request:
+    branches: [synthetic-gated]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  fixture:
+    name: synthetic-fixture-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Validate the exact synthetic run tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch -q --no-tags --depth=1 https://github.com/alex1612855/step-agent-cycle-sandbox-20261207.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git show FETCH_HEAD:fixture.json | python3 -c '
+          import json, sys
+          fixture = json.load(sys.stdin)
+          case = "gate-example" if sys.argv[1] == "pull_request" else "seed-example"
+          if type(fixture) is not dict or set(fixture) != {"case", "approved"} or fixture["case"] != case or fixture["approved"] is not True:
+              sys.exit("Synthetic fixture not approved or unexpected.")
+          print("Synthetic fixture contract passed.")
+          ' "$GITHUB_EVENT_NAME"
