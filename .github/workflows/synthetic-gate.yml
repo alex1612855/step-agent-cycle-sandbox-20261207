@@ -3,7 +3,7 @@ on:
   push:
     branches: [gate-app-discovery]
   pull_request:
-    branches: [synthetic-gated]
+    branches: [synthetic-gated, codex/synthetic-app-gate-20261207-base]
     types: [opened, synchronize, reopened]
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      - name: Validate the exact synthetic run tree
+      - name: Validate the exact synthetic run tree ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -28,3 +28,11 @@ jobs:
               sys.exit("Synthetic fixture not approved or unexpected.")
           print("Synthetic fixture contract passed.")
           ' "$GITHUB_EVENT_NAME"
+  source-control:
+    name: step/verified-pr
+    if: github.event_name == 'pull_request' && github.base_ref == 'codex/synthetic-app-gate-20261207-base'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Deliberate different-source control
+        run: echo 'Synthetic check published by GitHub Actions for the source-binding test.'
